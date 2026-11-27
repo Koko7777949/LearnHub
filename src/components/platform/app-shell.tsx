@@ -61,7 +61,7 @@ function Logo({ light = false }: { light?: boolean }) {
 }
 
 /* ============ language selector (12 languages) ============ */
-function LangToggle({ light = false }: { light?: boolean }) {
+export function LangToggle({ light = false }: { light?: boolean }) {
   const { t, setLang } = useI18n();
   const { lang } = useApp();
   const current = langMeta(lang);

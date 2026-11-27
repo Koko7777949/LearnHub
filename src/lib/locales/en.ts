@@ -524,6 +524,27 @@ export const en = {
   demoNoteInstructor: "4 courses · rich ledger data",
   demoNoteStudent: "Enrolled courses & purchases",
   demoNoteAdmin: "Platform stats & approvals",
+  // signup / registration (added 2026-11)
+  signupTitle: "Join LearnHub",
+  signupSubtitle: "Create a free account to start learning — or teaching.",
+  signupName: "Full name",
+  signupRole: "I want to",
+  signupRoleStudent: "Learn — join courses as a student",
+  signupRoleInstructor: "Teach — publish courses and earn 70%",
+  signupCountry: "Country (optional)",
+  createAccount: "Create account",
+  creatingAccount: "Creating account…",
+  signupSuccessStudent: "Welcome to LearnHub! Your student account is ready.",
+  signupSuccessInstructor: "Welcome aboard! Your instructor studio is ready.",
+  errEmailTaken: "An account with this email already exists",
+  errInvalidEmail: "Please enter a valid email address",
+  errWeakPassword: "Password must be at least 6 characters",
+  errInvalidName: "Please enter your name (2–60 characters)",
+  errTooMany: "Too many attempts — please wait a few minutes and try again",
+  errRegisterFailed: "Could not create the account — please try again",
+  noAccountSignup: "New to LearnHub? Create an account",
+  haveAccountLogin: "Already have an account? Sign in",
+  passwordMinHint: "At least 6 characters",
 } as const;
 
 export type DictKey = keyof typeof en;

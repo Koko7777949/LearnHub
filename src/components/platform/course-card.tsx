@@ -32,10 +32,17 @@ export function CourseCard({
 
   return (
     <div className="group relative h-full">
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => openCourse(course.id)}
-        className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openCourse(course.id);
+          }
+        }}
+        className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-xl hover:shadow-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
       >
         <div className="relative">
           <CourseCover gradient={course.coverGradient} category={course.category} className="h-36 w-full" iconSize={44} />
@@ -84,7 +91,7 @@ export function CourseCard({
             </div>
           </div>
         </div>
-      </button>
+      </div>
 
       {/* wishlist heart */}
       {onToggleWishlist && (
