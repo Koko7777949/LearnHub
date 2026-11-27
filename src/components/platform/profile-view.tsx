@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/store/app";
-import { useApi, apiPatch } from "@/hooks/use-api";
+import { useApi, apiPatch, apiPost } from "@/hooks/use-api";
 import { DashboardShell } from "@/components/platform/app-shell";
 import { Avatar, StatCard } from "@/components/platform/ui-bits";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Coins,
   Heart,
+  KeyRound,
   Lock,
   MessageSquareQuote,
   Pencil,
@@ -36,6 +37,11 @@ export function ProfileView() {
   const { data, loading, refetch } = useApi<ProfileData>(user ? `/api/profile?userId=${user.id}` : null);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
   const [name, setName] = useState("");
   const [headline, setHeadline] = useState("");
   const [bio, setBio] = useState("");
@@ -97,6 +103,39 @@ export function ProfileView() {
     },
   ];
 
+  async function changePassword() {
+    if (!user) return;
+    if (newPw.length < 6) {
+      toast.error(t("errWeakPassword"));
+      return;
+    }
+    if (newPw !== newPw2) {
+      toast.error(t("errPasswordMismatch"));
+      return;
+    }
+    setPwBusy(true);
+    const { ok, data } = await apiPost<{ ok?: boolean; error?: string }>("/api/auth/password", {
+      userId: user.id,
+      currentPassword: curPw,
+      newPassword: newPw,
+    });
+    setPwBusy(false);
+    if (ok && data?.ok) {
+      toast.success(t("passwordChanged"));
+      setPwOpen(false);
+      setCurPw("");
+      setNewPw("");
+      setNewPw2("");
+    } else {
+      const err = data?.error;
+      if (err === "WRONG_PASSWORD") toast.error(t("errWrongPassword"));
+      else if (err === "SAME_PASSWORD") toast.error(t("errSamePassword"));
+      else if (err === "WEAK_PASSWORD") toast.error(t("errWeakPassword"));
+      else if (err === "TOO_MANY_REQUESTS") toast.error(t("errTooMany"));
+      else toast.error(t("error"));
+    }
+  }
+
   function openEdit() {
     if (!user) return;
     setName(user.name);
@@ -132,10 +171,16 @@ export function ProfileView() {
       title={t("profileTitle")}
       subtitle={t("profileSubtitle")}
       actions={
-        <Button variant="outline" className="gap-1.5" onClick={openEdit}>
-          <Pencil className="h-4 w-4" />
-          {t("editProfile")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="gap-1.5" onClick={() => setPwOpen(true)}>
+            <KeyRound className="h-4 w-4" />
+            {t("changePassword")}
+          </Button>
+          <Button variant="outline" className="gap-1.5" onClick={openEdit}>
+            <Pencil className="h-4 w-4" />
+            {t("editProfile")}
+          </Button>
+        </div>
       }
     >
       {loading || !data ? (
@@ -294,6 +339,59 @@ export function ProfileView() {
               </Button>
               <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={save} disabled={saving}>
                 {saving ? "…" : t("saveProfile")}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {/* change password dialog */}
+      <Dialog open={pwOpen} onOpenChange={setPwOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("changePassword")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="pw-cur">{t("currentPassword")}</Label>
+              <Input
+                id="pw-cur"
+                type="password"
+                autoComplete="current-password"
+                value={curPw}
+                onChange={(e) => setCurPw(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pw-new">{t("newPassword")}</Label>
+              <Input
+                id="pw-new"
+                type="password"
+                autoComplete="new-password"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t("passwordMinHint")}</p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="pw-new2">{t("confirmNewPassword")}</Label>
+              <Input
+                id="pw-new2"
+                type="password"
+                autoComplete="new-password"
+                value={newPw2}
+                onChange={(e) => setNewPw2(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setPwOpen(false)}>
+                {t("cancel")}
+              </Button>
+              <Button
+                className="bg-indigo-600 hover:bg-indigo-700"
+                onClick={changePassword}
+                disabled={pwBusy || !curPw || !newPw || !newPw2}
+              >
+                {pwBusy ? "…" : t("saveChanges")}
               </Button>
             </div>
           </div>

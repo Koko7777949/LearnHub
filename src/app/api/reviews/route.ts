@@ -40,6 +40,20 @@ export async function POST(req: NextRequest) {
       include: { student: { select: { id: true, name: true, avatarColor: true, country: true } } },
     });
 
+    // recompute course rating aggregates so marketplace/detail always stay in sync
+    const agg = await db.review.aggregate({
+      where: { courseId },
+      _avg: { rating: true },
+      _count: true,
+    });
+    await db.course.update({
+      where: { id: courseId },
+      data: {
+        rating: Math.round((agg._avg.rating ?? 0) * 10) / 10,
+        ratingCount: agg._count,
+      },
+    });
+
     return NextResponse.json({ review });
   } catch {
     return NextResponse.json({ error: "SERVER_ERROR" }, { status: 500 });

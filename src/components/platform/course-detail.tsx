@@ -42,6 +42,15 @@ export function CourseDetail() {
     selectedCourseId ? `/api/courses/${selectedCourseId}` : null,
   );
   const course = data?.course;
+
+  // related courses — same category, best rated, excluding the current one
+  const { data: relData } = useApi<{ courses: CourseWithInstructor[] }>(
+    course ? `/api/courses?category=${encodeURIComponent(course.category)}&sort=rating` : null,
+  );
+  const related = useMemo(
+    () => (relData?.courses || []).filter((c) => c.id !== course?.id).slice(0, 4),
+    [relData, course],
+  );
   const inCart = useMemo(() => !!course && cart.some((i) => i.courseId === course.id), [cart, course]);
 
   // Stripe activation probe (falls back to demo purchase when unset)
@@ -288,6 +297,40 @@ export function CourseDetail() {
 
           {/* reviews */}
           <CourseReviews courseId={course.id} />
+
+          {/* related courses */}
+          {related.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-lg font-bold text-slate-900">{t("relatedCourses")}</h2>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {related.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => openCourse(c.id)}
+                    className="group flex gap-4 rounded-2xl border border-slate-200 bg-white p-3.5 text-start shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+                  >
+                    <CourseCover
+                      gradient={c.coverGradient}
+                      category={c.category}
+                      className="h-20 w-28 shrink-0 rounded-xl"
+                      iconSize={26}
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 group-hover:text-indigo-700">
+                        {c.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{c.instructor.name}</p>
+                      <div className="mt-auto flex items-center justify-between pt-2">
+                        <Rating value={c.rating} />
+                        <span className="text-sm font-bold text-slate-900">${c.price.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* hidden a11y duplicate of preview lesson titles */}
           <div className="sr-only" aria-label="preview lessons">

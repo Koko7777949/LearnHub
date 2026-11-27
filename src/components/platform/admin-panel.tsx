@@ -40,9 +40,10 @@ export function AdminPanel() {
   const [rejectNote, setRejectNote] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [payoutStatusFilter, setPayoutStatusFilter] = useState("ALL");
+  const [roleBusyId, setRoleBusyId] = useState<string | null>(null);
 
   const { data: stats, loading: statsLoading } = useApi<AdminStats>(user ? "/api/admin/stats" : null);
-  const { data: usersData, loading: usersLoading } = useApi<{ users: AdminUser[] }>(
+  const { data: usersData, loading: usersLoading, refetch: refetchUsers } = useApi<{ users: AdminUser[] }>(
     user && adminTab === "users" ? "/api/admin/users" : null,
   );
   const { data: payoutsData, loading: payoutsLoading, refetch: refetchPayouts } = useApi<{ payouts: Payout[] }>(
@@ -55,6 +56,25 @@ export function AdminPanel() {
   const payouts = payoutsData?.payouts || [];
   const pendingQueue = payouts.filter((p) => p.status === "PENDING");
   const visiblePayouts = payouts.filter((p) => payoutStatusFilter === "ALL" || p.status === payoutStatusFilter);
+
+  async function changeUserRole(target: AdminUser, role: string) {
+    if (!user) return;
+    setRoleBusyId(target.id);
+    const { ok, data } = await apiPatch<{ user?: AdminUser; error?: string }>("/api/admin/users", {
+      adminId: user.id,
+      userId: target.id,
+      role,
+    });
+    setRoleBusyId(null);
+    if (ok && data?.user) {
+      toast.success(t("roleChanged"));
+      refetchUsers();
+    } else {
+      const err = data?.error;
+      if (err === "CANNOT_MODIFY_ADMIN" || err === "CANNOT_CHANGE_OWN_ROLE") toast.error(t("cannotChangeAdminRole"));
+      else toast.error(t("error"));
+    }
+  }
 
   async function updatePayout(p: Payout, status: string, note?: string) {
     setBusyId(p.id);
@@ -433,6 +453,7 @@ export function AdminPanel() {
                     <TableHead className="hidden text-right lg:table-cell">{t("heroStatStudents")}</TableHead>
                     <TableHead className="hidden lg:table-cell">{t("colCountry")}</TableHead>
                     <TableHead className="hidden md:table-cell">{t("colJoined")}</TableHead>
+                    <TableHead className="text-right">{t("changeRole")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -477,6 +498,28 @@ export function AdminPanel() {
                           <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{u.country || "—"}</TableCell>
                           <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground md:table-cell">
                             {fmtDate(u.createdAt, lang)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {u.role === "ADMIN" || u.id === user?.id ? (
+                              <span className="text-xs text-slate-400" title={t("cannotChangeAdminRole")}
+                              >
+                                —
+                              </span>
+                            ) : (
+                              <Select
+                                value={u.role}
+                                onValueChange={(v) => changeUserRole(u, v)}
+                                disabled={roleBusyId === u.id}
+                              >
+                                <SelectTrigger className="ml-auto h-8 w-36 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="STUDENT">{t("roleStudent")}</SelectItem>
+                                  <SelectItem value="INSTRUCTOR">{t("roleInstructor")}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

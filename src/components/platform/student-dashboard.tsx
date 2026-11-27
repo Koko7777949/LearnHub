@@ -15,11 +15,13 @@ import { toast } from "sonner";
 import { Award, BookOpen, CheckCircle2, Clock, Compass, GraduationCap, Heart, PlayCircle, Receipt, TrendingUp, Users } from "lucide-react";
 import type { EnrolledCourse, StudentPurchase, WishlistEntry } from "@/lib/types";
 import { fmtDate, fmtMoney } from "@/lib/format";
+import { CertificateModal } from "@/components/platform/certificate";
 
 export function StudentDashboard() {
   const { t, lang } = useI18n();
   const { user, openCourse, openLearning, setView } = useApp();
   const [tab, setTab] = useState("all");
+  const [certCourse, setCertCourse] = useState<EnrolledCourse | null>(null);
 
   const { data, loading } = useApi<{ enrollments: EnrolledCourse[]; purchases: StudentPurchase[] }>(
     user ? `/api/enrollments?studentId=${user.id}` : null,
@@ -37,6 +39,8 @@ export function StudentDashboard() {
     if (tab === "completed") return enrollments.filter((e) => e.progress >= 100);
     return enrollments;
   }, [enrollments, tab]);
+
+  const completed = useMemo(() => enrollments.filter((e) => e.progress >= 100), [enrollments]);
 
   const stats = useMemo(() => {
     const completed = enrollments.filter((e) => e.progress >= 100).length;
@@ -108,6 +112,10 @@ export function StudentDashboard() {
             <TabsTrigger value="wishlist" className="gap-1.5">
               <Heart className="h-3.5 w-3.5" />
               {t("tabWishlist")} ({wishlist.length})
+            </TabsTrigger>
+            <TabsTrigger value="certificates" className="gap-1.5">
+              <Award className="h-3.5 w-3.5" />
+              {t("myCertificates")} ({completed.length})
             </TabsTrigger>
           </TabsList>
 
@@ -257,8 +265,66 @@ export function StudentDashboard() {
               </div>
             )}
           </TabsContent>
+          {/* certificates tab */}
+          <TabsContent value="certificates" className="mt-0">
+            {loading ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-32 rounded-2xl" />
+                ))}
+              </div>
+            ) : completed.length === 0 ? (
+              <EmptyState icon={Award} title={t("certificatesEmpty")} />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {completed.map((e) => (
+                  <div
+                    key={e.enrollmentId}
+                    className="group relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/80 to-white p-4 shadow-sm transition hover:border-amber-300 hover:shadow-md"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                        <Award className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
+                          {e.course.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {t("completedOn")} {fmtDate(e.enrolledAt, lang)}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      className="w-full gap-1.5 bg-amber-500 text-amber-950 hover:bg-amber-400"
+                      onClick={() => setCertCourse(e)}
+                    >
+                      <Award className="h-4 w-4" />
+                      {t("viewCertificate")}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
         </Tabs>
       </section>
+
+      {/* certificate viewer modal */}
+      {certCourse && (
+        <CertificateModal
+          open={!!certCourse}
+          onClose={() => setCertCourse(null)}
+          studentName={user.name}
+          courseTitle={certCourse.course.title}
+          instructorName={certCourse.course.instructor.name}
+          hours={Math.round(certCourse.course.durationMinutes / 60)}
+          lessons={certCourse.course.lessonsCount}
+          completedAt={certCourse.enrolledAt}
+          lang={lang}
+        />
+      )}
 
       {/* purchase history */}
       <section className="mt-8" aria-label={t("purchaseHistory")}>

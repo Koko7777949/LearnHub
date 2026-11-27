@@ -74,7 +74,7 @@ export function AuthView() {
 
   async function login(mail: string, pass: string, tag: string) {
     setBusy(tag);
-    const { ok, data } = await apiPost<{ user: SessionUser }>("/api/auth/login", {
+    const { ok, data } = await apiPost<{ user?: SessionUser; error?: string }>("/api/auth/login", {
       email: mail,
       password: pass,
     });
